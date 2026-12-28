@@ -4,6 +4,9 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -35,13 +38,34 @@ jobs:
         run: |
           TWEAK_DIR="$(dirname "$(find . -path '*/tweak/Makefile' | head -n 1)")"
           echo "Found tweak at $TWEAK_DIR"
-          test -f "$TWEAK_DIR/Makefile"
           echo "dir=$TWEAK_DIR" >> "$GITHUB_OUTPUT"
-          make -C "$TWEAK_DIR"
+          set -o pipefail
+          make -C "$TWEAK_DIR" 2>&1 | tee build.log
 
       - name: Upload FFHack.dylib
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: FFHack-dylib
           path: ${{ steps.build.outputs.dir }}/.theos/**/FFHack.dylib
           if-no-files-found: error
+
+      - name: Publish build log on failure
+        if: failure()
+        run: |
+          {
+            echo "# Build failure log"
+            echo ""
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo ""
+            echo '```'
+            if [ -f build.log ]; then cat build.log; else echo "build.log was not created"; fi
+            echo '```'
+          } > failure-log.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B build-log
+          git add -f failure-log.md
+          if [ -f build.log ]; then git add -f build.log; fi
+          git commit -m "ci: build failure log [skip ci]" || exit 0
+          git push -f origin build-log
