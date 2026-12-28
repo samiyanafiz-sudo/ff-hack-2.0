@@ -1,0 +1,13 @@
+#import <Foundation/Foundation.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+void FFGameSetLocationEnabled(BOOL enabled);
+void FFGameSetHeadshotEnabled(BOOL enabled);
+BOOL FFGameLocationEnabled(void);
+BOOL FFGameHeadshotEnabled(void);
+
+/* Completion runs on a background queue; hop to the main queue before touching UIKit. */
+void FFGameDumpIl2Cpp(NSString *path, void (^ _Nullable completion)(BOOL ok, NSString *summary));
+
+NS_ASSUME_NONNULL_END
