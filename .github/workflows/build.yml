@@ -3,7 +3,7 @@ name: Build FFHack.dylib
 on:
   push:
   workflow_dispatch:
-
+  
 permissions:
   contents: write
 
