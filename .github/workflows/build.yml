@@ -3,7 +3,7 @@ name: Build FFHack.dylib
 on:
   push:
   workflow_dispatch:
-  
+
 permissions:
   contents: write
 
@@ -42,12 +42,21 @@ jobs:
           set -o pipefail
           make -C "$TWEAK_DIR" 2>&1 | tee build.log
 
+      - name: Stage dylib
+        run: |
+          mkdir -p dist
+          DYLIB="$(find "${{ steps.build.outputs.dir }}/.theos" -name FFHack.dylib | head -n 1)"
+          echo "Found dylib: $DYLIB"
+          test -n "$DYLIB"
+          cp "$DYLIB" dist/FFHack.dylib
+          ls -l dist/FFHack.dylib
+
       - name: Upload FFHack.dylib
         if: success()
         uses: actions/upload-artifact@v4
         with:
           name: FFHack-dylib
-          path: ${{ steps.build.outputs.dir }}/.theos/**/FFHack.dylib
+          path: dist/FFHack.dylib
           if-no-files-found: error
 
       - name: Publish build log on failure
